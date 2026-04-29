@@ -27,6 +27,8 @@ Other scripts:
 npm run typecheck   # tsc -b --noEmit
 npm run build       # tsc -b && vite build
 npm run preview     # serve the production build
+npm test            # run vitest once (CI-style)
+npm run test:watch  # vitest watch mode
 ```
 
 ---
@@ -165,6 +167,31 @@ The mapping is *shared, mutating, derived state* with three consumers (the chart
 
 ---
 
+## Testing
+
+Minimal Vitest + Testing Library setup, with snapshots. Tests live in a top-level `tests/` folder that mirrors the `src/` layout — kept out of `tsconfig.app.json` so the production typecheck and build stay focused on app code.
+
+```
+tests/
+  utils/format.test.ts                     — snapshot of formatUsd / formatQuantity outputs
+  utils/__snapshots__/                     — committed; the formatting contract
+  components/PollStatusBadge.test.tsx      — snapshot of all PollStatus states
+  components/__snapshots__/                — committed; the rendered-DOM contract
+```
+
+What's covered today:
+
+- **`formatUsd` / `formatQuantity`** — representative inputs (nullish, NaN, sub-cent, typical, negative, compact-billions, fractional precision) snapshotted as a single object so any change to currency formatting shows up as one localized diff. `Intl.NumberFormat` is pinned to `'en-US'` in the source, so snapshots are deterministic across machines.
+- **`PollStatusBadge`** — every branch of the `PollStatus` discriminated union is rendered and its DOM snapshotted. `formatTimestamp` is mocked because it routes through `toLocaleString()`, which would make snapshots host-TZ/locale dependent.
+
+Toolchain notes:
+
+- Vitest config lives in `vite.config.ts` (`test` block, `environment: 'jsdom'`, `globals: true`, scoped to `tests/**`).
+- `tsconfig.test.json` extends `tsconfig.app.json`, adds `vitest/globals` to `types`, and includes only `tests/` so the editor type-checks tests with the same strictness as `src/` (with `noUnusedLocals` relaxed for test ergonomics).
+- **`vitest@^2`** is intentional. Vitest 4 ships its own bundled Vite that conflicts with this project's Vite 5 (resulting in a `Cannot read properties of undefined (reading 'config')` config-loader error). When Vite gets bumped to 6+, Vitest can move forward in lockstep.
+
+---
+
 ## Edge case checklist (from the spec)
 
 - [x] Multiple simultaneous pending orders, including multiple on the same coin.
@@ -197,13 +224,13 @@ The mapping is *shared, mutating, derived state* with three consumers (the chart
 - **Sell orders / take-profit.** The spec is "limit buy" only; supporting sells would just mirror the comparison (`prev < target && curr >= target`) but add UI noise.
 - **Notifications on fill.** Easy to add (`Notification` API or a toast lib) but out of scope.
 - **Server-side anything.** Everything is client-side, including persistence — appropriate for a simulator.
-- **Tests.** Time-boxed. The crossing logic is small enough to be eyeballed; if I had another session I'd add a unit test around `runPoll`'s crossing logic with a mocked `fetchPrices` and a controllable previous-price map.
+- **Exhaustive test coverage.** A minimal snapshot suite is in place (see [Testing](#testing)) — formatting and one pure presentational component — but the trickier behavioural pieces (polling/crossing, chart rapid-switch race) are still uncovered. See the next section.
 
 ---
 
 ## What I'd do differently with more time
 
-- **Add tests.** A unit test for `usePricePolling`'s crossing logic (mocked `fetchPrices`, controllable previous-price map) plus one for the rapid-timeframe-switch race in `useChartData` (mocked `fetchMarketChart` with controllable resolution order) would lock down the two trickiest pieces of the app.
+- **Expand the test suite to the trickier logic.** The current snapshots cover formatting and one stateless component. The two pieces still worth locking down are `usePricePolling`'s crossing logic (mocked `fetchPrices`, controllable previous-price map, assertions on `prev>target && curr<=target` including the gap-through case and the "first observation only seeds" rule) and the rapid-timeframe-switch race in `useChartData` (mocked `fetchMarketChart` with controllable resolution order, asserting that a late-completing earlier request can never overwrite a newer one). A behavioural test for `ordersStore.executeOrders` (atomic move from `pending` to `history`, newest-first) would be cheap and high-value too.
 - **Persist the chart cache to `sessionStorage`** so a single soft-refresh (e.g. devtools-driven HMR or accidental F5) doesn't blow it away. Spec says "session", and `sessionStorage` is closer to the literal meaning than module memory.
 - **Code-split `recharts`.** It's the dominant chunk — a `React.lazy` boundary around `CoinChart` would knock the initial JS payload down from ~560 kB to ~140 kB.
 - **Smarter mapping fallback.** Strict `(symbol, name)` is the safe default but misses cases like CoinPaprika "BNB" vs CoinGecko "BNB" (which used to be "Binance Coin"). I'd add a normalized-name pass (strip non-alphanum, fold "Coin"/"Token" suffixes) as a tier-2 match, behind a debug log so I could see how often it fires.

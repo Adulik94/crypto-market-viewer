@@ -7,6 +7,16 @@ interface Props {
   onSelectCoin?: (coin: Coin) => void
 }
 
+const COLUMNS: { label: string | null; align: 'left' | 'right' | null }[] = [
+  { label: 'Coin', align: 'left' },
+  { label: 'Target', align: 'right' },
+  { label: 'Live', align: 'right' },
+  { label: 'Distance', align: 'right' },
+  { label: 'Quantity', align: 'right' },
+  { label: 'Placed', align: 'left' },
+  { label: null, align: null },
+]
+
 export function PendingOrders({ livePrices, onSelectCoin }: Props) {
   const pending = useOrdersStore((s) => s.pending)
   const cancelOrder = useOrdersStore((s) => s.cancelOrder)
@@ -24,13 +34,17 @@ export function PendingOrders({ livePrices, onSelectCoin }: Props) {
       <table className="w-full text-sm">
         <thead className="text-xs uppercase text-slate-400 border-b border-slate-800">
           <tr>
-            <th className="text-left py-2 pr-3">Coin</th>
-            <th className="text-right py-2 px-3">Target</th>
-            <th className="text-right py-2 px-3">Live</th>
-            <th className="text-right py-2 px-3">Distance</th>
-            <th className="text-right py-2 px-3">Quantity</th>
-            <th className="text-left py-2 px-3">Placed</th>
-            <th className="py-2 pl-3" />
+            {COLUMNS.map((col, i) => {
+              const padding =
+                i === 0 ? 'pr-3' : i === COLUMNS.length - 1 ? 'pl-3' : 'px-3'
+              const align =
+                col.align === 'right' ? 'text-right' : col.align === 'left' ? 'text-left' : ''
+              return (
+                <th key={col.label ?? `_spacer-${i}`} className={`py-2 ${padding} ${align}`}>
+                  {col.label}
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody>

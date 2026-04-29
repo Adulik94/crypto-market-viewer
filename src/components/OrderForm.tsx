@@ -11,14 +11,7 @@ interface Props {
   onSelectCoin?: (coin: Coin | null) => void
 }
 
-/**
- * Lets the user place a new pending limit-buy order.
- *
- * The "target already below current" warning is computed against:
- *   - the most recent live-poll price for the coin if available, otherwise
- *   - a one-shot fetch performed when the coin is selected (so the warning
- *     still appears for coins that have no other pending order yet).
- */
+
 export function OrderForm({ coins, livePrices, onSelectCoin }: Props) {
   const addOrder = useOrdersStore((s) => s.addOrder)
 

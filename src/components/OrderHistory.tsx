@@ -6,6 +6,15 @@ interface Props {
   onSelectCoin?: (coin: Coin) => void
 }
 
+const COLUMNS: { label: string; align: 'left' | 'right' }[] = [
+  { label: 'Coin', align: 'left' },
+  { label: 'Target', align: 'right' },
+  { label: 'Execution', align: 'right' },
+  { label: 'Slippage', align: 'right' },
+  { label: 'Quantity', align: 'right' },
+  { label: 'Executed at', align: 'left' },
+]
+
 export function OrderHistory({ onSelectCoin }: Props) {
   const history = useOrdersStore((s) => s.history)
   const clearHistory = useOrdersStore((s) => s.clearHistory)
@@ -35,12 +44,16 @@ export function OrderHistory({ onSelectCoin }: Props) {
         <table className="w-full text-sm">
           <thead className="text-xs uppercase text-slate-400 border-b border-slate-800">
             <tr>
-              <th className="text-left py-2 pr-3">Coin</th>
-              <th className="text-right py-2 px-3">Target</th>
-              <th className="text-right py-2 px-3">Execution</th>
-              <th className="text-right py-2 px-3">Slippage</th>
-              <th className="text-right py-2 px-3">Quantity</th>
-              <th className="text-left py-2 px-3">Executed at</th>
+              {COLUMNS.map((col, i) => (
+                <th
+                  key={col.label}
+                  className={`py-2 ${i === 0 ? 'pr-3' : 'px-3'} ${
+                    col.align === 'right' ? 'text-right' : 'text-left'
+                  }`}
+                >
+                  {col.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

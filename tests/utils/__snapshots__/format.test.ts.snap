@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formatQuantity > formats common quantities 1`] = `
+{
+  "8-decimal precision": "0.12345678",
+  "fractional": "0.25",
+  "integer": "1,234",
+  "rounds at 9th decimal": "0.12345679",
+}
+`;
+
+exports[`formatUsd > renders representative inputs deterministically 1`] = `
+{
+  "NaN": "—",
+  "large compact": "$1.25B",
+  "negative": "-$12.50",
+  "null": "—",
+  "sub-cent (SHIB-like)": "$0.00002345",
+  "typical": "$60,123.45",
+  "undefined": "—",
+  "under one dollar": "$0.4321",
+  "zero": "$0.00",
+}
+`;

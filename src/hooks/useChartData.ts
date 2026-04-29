@@ -27,22 +27,7 @@ export interface ChartState {
   retry: () => void
 }
 
-/**
- * Drives the price chart for one (coin, timeframe).
- *
- * Behaviour the spec specifically tests:
- *   - Switching timeframe cancels any in-flight request via AbortController.
- *   - We additionally guard with a monotonically increasing request id so a
- *     late-completing response that somehow escaped the abort can never
- *     overwrite the current chart. This is what makes the rapid-switch test
- *     deterministic ("the chart must only ever show data from the most
- *     recently requested timeframe").
- *   - Per-(coin, timeframe) data is cached in module memory; a revisit returns
- *     synchronously without firing a network request.
- *   - If the coin has no CoinGecko mapping, we surface that as a distinct
- *     `unmapped` phase so the UI can show a clear message instead of crashing
- *     or pretending the request just failed.
- */
+
 export function useChartData(coin: Coin | null, days: number): ChartState {
   const mappingStatus = useCoinMappingStore((s) => s.status)
   const mappingError = useCoinMappingStore((s) => s.error)
@@ -61,14 +46,10 @@ export function useChartData(coin: Coin | null, days: number): ChartState {
 
   const requestIdRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
-  // Monotonic counter we bump from the retry button to re-trigger the effect
-  // even when (coin, days) haven't changed.
   const [retryNonce, setRetryNonce] = useState(0)
 
   const retry = useCallback(() => {
     if (mappingStatus === 'error') {
-      // Re-run the mapping load against the coin set the store remembers;
-      // the chart effect below will pick up the new mapping status.
       void useCoinMappingStore.getState().retry()
     }
     setRetryNonce((n) => n + 1)
